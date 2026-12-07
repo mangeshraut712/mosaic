@@ -1,0 +1,46 @@
+name: Route existence validation
+on:
+  push:
+    branches: [validation/route-existence]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    name: Linux Node ${{ matrix.node }} full consumer and 404
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['24', '26']
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node .yarn/releases/yarn-4.10.3.cjs install --immutable
+      - run: node .yarn/releases/yarn-4.10.3.cjs build
+      - run: node .yarn/releases/yarn-4.10.3.cjs test --run
+      - run: node node_modules/playwright/cli.js install --with-deps chromium
+      - run: node .yarn/releases/yarn-4.10.3.cjs test:consumer
+      - name: Pinned Next dev and production visible-404 matrix
+        run: node validation/next404/run.cjs --deps-root "$GITHUB_WORKSPACE" --output "$RUNNER_TEMP/next-404-results"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: next404-node-${{ matrix.node }}
+          path: ${{ runner.temp }}/next-404-results
+          if-no-files-found: ignore
+  windows:
+    name: Windows Node 24 metadata contracts
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f
+        with:
+          node-version: '24'
+      - run: node .yarn/releases/yarn-4.10.3.cjs install --immutable
+      - run: node .yarn/releases/yarn-4.10.3.cjs build
+      - run: node .yarn/releases/yarn-4.10.3.cjs vitest --run --project=server packages/site-middleware/src/__tests__/routes.test.ts packages/cli/src/__tests__/routeInventory.test.ts packages/cli/src/__tests__/liveRouteInventory.test.ts
