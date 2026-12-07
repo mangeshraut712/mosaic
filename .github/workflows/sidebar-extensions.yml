@@ -1,0 +1,46 @@
+name: Sidebar extensions validation
+on:
+  push:
+    branches: [validation/sidebar-extensions]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    name: Linux Node ${{ matrix.node }} full suite and packed consumer
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['24', '26']
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node .yarn/releases/yarn-4.10.3.cjs install --immutable
+      - run: node .yarn/releases/yarn-4.10.3.cjs build
+      - run: node .yarn/releases/yarn-4.10.3.cjs test --run
+      - if: matrix.node == '24'
+        run: node .yarn/releases/yarn-4.10.3.cjs prettier:ci
+      - if: matrix.node == '24'
+        run: node .yarn/releases/yarn-4.10.3.cjs lint
+      - run: node node_modules/playwright/cli.js install --with-deps chromium
+      - run: node .yarn/releases/yarn-4.10.3.cjs test:consumer
+  windows:
+    name: Windows Node 24 sidebar contracts
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f
+        with:
+          node-version: '24'
+      - run: node .yarn/releases/yarn-4.10.3.cjs install --immutable
+      - run: node .yarn/releases/yarn-4.10.3.cjs build
+      - run: node .yarn/releases/yarn-4.10.3.cjs vitest --run --project=server packages/plugins/src/__tests__/SidebarPluginExtensions.test.ts packages/plugins/src/__tests__/SidebarPlugin.test.ts packages/plugins/src/__tests__/sidebar.test.ts
