@@ -4,6 +4,7 @@
 name: Test
 
 on:
+  workflow_dispatch: {}
   push:
     branches: [validation/theme-density-first-paint]
   # Every PR, including stacked PRs that target another PR's branch.
