@@ -1,5 +1,7 @@
 name: Playwright Tests
 on:
+  push:
+    branches: [validation/theme-density-first-paint]
   # Every PR, including stacked PRs that target another PR's branch.
   pull_request:
 
@@ -75,4 +77,40 @@ jobs:
           name: playwright-report
           path: ./packages/site/e2e/test-results/
           if-no-files-found: ignore
+          retention-days: 14
+
+  test_theme_density:
+    name: Theme density (production, three engines)
+    timeout-minutes: 20
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: 'yarn'
+      - name: Install dependencies
+        run: yarn install --immutable
+      - name: Build internal packages
+        run: yarn build
+      - name: Build snapshot production site
+        run: yarn workspace @jpmorganchase/mosaic-site build
+        env:
+          MOSAIC_MODE: snapshot-file
+          MOSAIC_SNAPSHOT_DIR: snapshots/latest
+          NEXT_TELEMETRY_DISABLED: '1'
+      - name: Install measurement browsers
+        timeout-minutes: 10
+        run: node node_modules/playwright/cli.js install --with-deps chromium firefox webkit
+      - name: Verify painted density using the documented snippet
+        run: node .github/scripts/measure-theme-density.mjs
+      - name: Upload density measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: theme-density-production
+          path: .artifacts/theme-density/
+          if-no-files-found: error
           retention-days: 14
