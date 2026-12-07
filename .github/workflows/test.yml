@@ -5,7 +5,7 @@ name: Test
 
 on:
   push:
-    branches: [main, 'release/**']
+    branches: [validation/header-index-child-selection]
   # Every PR, including stacked PRs that target another PR's branch.
   pull_request:
 
@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
+        os: [ubuntu-24.04]
         node-version: ['24', '26']
 
     steps:
@@ -40,7 +40,7 @@ jobs:
         run: yarn test
 
   lint:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v5
